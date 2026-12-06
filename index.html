@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FocusBleed — Deep Work &amp; Attention Tax Tracker</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">FB</span>
+        <div>
+          <h1>FocusBleed</h1>
+          <p class="subtitle">Measure deep work, context-switch penalties, and attention leaks</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <label class="inline-setting" for="taxMinutesInput" title="Cognitive recovery penalty applied per context switch">
+          <span>Attention Tax / Switch:</span>
+          <input id="taxMinutesInput" type="number" min="1" max="45" step="1" value="15" />
+          <span>min</span>
+        </label>
+        <label class="toggle-pill" for="autoTabDetectToggle" title="Automatically log a context switch when you leave this browser tab during an active session">
+          <input id="autoTabDetectToggle" type="checkbox" />
+          <span>Auto-detect tab switch</span>
+        </label>
+      </div>
+    </header>
+
+    <main class="dashboard-grid">
+      <!-- Active Deep-Work Session Card -->
+      <section class="card session-card" aria-labelledby="sessionHeading">
+        <div class="card-header">
+          <h2 id="sessionHeading">Deep-Work Block</h2>
+          <span id="sessionStatusBadge" class="badge badge-idle">Ready</span>
+        </div>
+
+        <div class="task-row">
+          <label class="sr-only" for="taskNameInput">Current focus task</label>
+          <input
+            id="taskNameInput"
+            type="text"
+            maxlength="80"
+            placeholder="What are you working on? (e.g., Refactor API auth module)"
+          />
+          <div class="preset-group" role="group" aria-label="Target block duration">
+            <button type="button" class="preset-btn active" data-minutes="25">25m</button>
+            <button type="button" class="preset-btn" data-minutes="45">45m</button>
+            <button type="button" class="preset-btn" data-minutes="60">60m</button>
+            <button type="button" class="preset-btn" data-minutes="90">90m</button>
+          </div>
+        </div>
+
+        <div class="timer-stage">
+          <div id="timerDisplay" class="timer-display" aria-live="off">25:00</div>
+          <div class="progress-track" aria-hidden="true">
+            <div id="timerProgressBar" class="progress-fill" style="width: 0%"></div>
+          </div>
+          <div class="live-metrics">
+            <div class="mini-stat">
+              <span class="mini-label">Elapsed</span>
+              <strong id="liveElapsed">0m</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-label">Switches</span>
+              <strong id="liveSwitches">0</strong>
+            </div>
+            <div class="mini-stat danger">
+              <span class="mini-label">Attention Tax</span>
+              <strong id="liveTax">0m</strong>
+            </div>
+            <div class="mini-stat success">
+              <span class="mini-label">Net Deep Work</span>
+              <strong id="liveNet">0m</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="primary-controls">
+          <button type="button" id="startPauseBtn" class="btn btn-primary">Start Focus Block</button>
+          <button type="button" id="completeSessionBtn" class="btn btn-secondary" disabled>Complete &amp; Save</button>
+          <button type="button" id="resetSessionBtn" class="btn btn-ghost" disabled>Discard</button>
+        </div>
+
+        <div class="shortcut-hint">
+          Shortcuts: <kbd>Space</kbd> Start/Pause &middot; <kbd>I</kbd> Quick Log Interruption
+        </div>
+      </section>
+
+      <!-- Interruption / Leak Logger Card -->
+      <section class="card logger-card" aria-labelledby="loggerHeading">
+        <div class="card-header">
+          <h2 id="loggerHeading">Log Interruption</h2>
+          <span class="muted-text">Adds 1 switch + leak minutes</span>
+        </div>
+
+        <div class="leak-duration-row">
+          <label for="leakDurationSelect">Direct distraction duration:</label>
+          <select id="leakDurationSelect">
+            <option value="1">1 min (Quick glance)</option>
+            <option value="3" selected>3 min (Short reply / check)</option>
+            <option value="5">5 min (Scroll / derailment)</option>
+            <option value="10">10 min (Unplanned detour)</option>
+            <option value="15">15 min (Long interruption)</option>
+          </select>
+        </div>
+
+        <div class="note-row">
+          <label class="sr-only" for="leakNoteInput">Optional interruption note</label>
+          <input
+            id="leakNoteInput"
+            type="text"
+            maxlength="100"
+            placeholder="Optional note (e.g., Checked Slack DM, phone buzzed)"
+          />
+        </div>
+
+        <div class="category-grid" role="group" aria-label="Interruption source category">
+          <button type="button" class="leak-btn" data-category="Chat / Email">
+            <span class="leak-title">Chat / Email</span>
+            <span class="leak-sub">Slack, WhatsApp, Inbox</span>
+          </button>
+          <button type="button" class="leak-btn" data-category="Phone / Alerts">
+            <span class="leak-title">Phone / Alerts</span>
+            <span class="leak-sub">Notifications, calls</span>
+          </button>
+          <button type="button" class="leak-btn" data-category="Tab Drift">
+            <span class="leak-title">Tab Drift</span>
+            <span class="leak-sub">Social, feeds, random search</span>
+          </button>
+          <button type="button" class="leak-btn" data-category="People / Meetings">
+            <span class="leak-title">People / Meetings</span>
+            <span class="leak-sub">Tap on shoulder, ad-hoc sync</span>
+          </button>
+          <button type="button" class="leak-btn" data-category="Internal Urge">
+            <span class="leak-title">Internal Urge</span>
+            <span class="leak-sub">Task-hopping, mental fatigue</span>
+          </button>
+          <button type="button" class="leak-btn" data-category="Other">
+            <span class="leak-title">Other Leak</span>
+            <span class="leak-sub">Miscellaneous break</span>
+          </button>
+        </div>
+
+        <div class="active-leaks-box">
+          <div class="sub-header">
+            <h3>Current Session Leaks</h3>
+            <span id="activeLeaksCount" class="muted-text">0 logged</span>
+          </div>
+          <ul id="activeLeaksList" class="leak-feed" aria-live="polite">
+            <li class="empty-state">No interruptions logged in this block yet.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Lifetime / Saved KPI Summary -->
+      <section class="card kpi-strip" aria-label="Saved Session Totals">
+        <div class="kpi-item">
+          <span class="kpi-label">Saved Blocks</span>
+          <strong id="kpiBlocks" class="kpi-value">0</strong>
+        </div>
+        <div class="kpi-item">
+          <span class="kpi-label">Gross Focus Time</span>
+          <strong id="kpiGross" class="kpi-value">0m</strong>
+        </div>
+        <div class="kpi-item">
+          <span class="kpi-label">Total Attention Bleed</span>
+          <strong id="kpiBleed" class="kpi-value text-danger">0m</strong>
+        </div>
+        <div class="kpi-item">
+          <span class="kpi-label">Net Deep Work</span>
+          <strong id="kpiNet" class="kpi-value text-success">0m</strong>
+        </div>
+        <div class="kpi-item">
+          <span class="kpi-label">Focus Efficiency</span>
+          <strong id="kpiEfficiency" class="kpi-value">100%</strong>
+        </div>
+      </section>
+
+      <!-- Leak Breakdown by Category -->
+      <section class="card breakdown-card" aria-labelledby="breakdownHeading">
+        <div class="card-header">
+          <h2 id="breakdownHeading">Top Attention Leaks</h2>
+          <span class="muted-text">Direct minutes + recovery tax</span>
+        </div>
+        <div id="breakdownContainer" class="breakdown-list">
+          <p class="empty-state">Complete a session or load demo data to see where attention leaks most.</p>
+        </div>
+      </section>
+
+      <!-- Session History Table -->
+      <section class="card history-card" aria-labelledby="historyHeading">
+        <div class="card-header history-header">
+          <div>
+            <h2 id="historyHeading">Session Log</h2>
+            <span class="muted-text">Stored locally in your browser</span>
+          </div>
+          <div class="history-actions">
+            <button type="button" id="loadDemoBtn" class="btn btn-ghost btn-sm">Load Demo Data</button>
+            <button type="button" id="exportCsvBtn" class="btn btn-secondary btn-sm">Export CSV</button>
+            <button type="button" id="clearAllBtn" class="btn btn-danger-outline btn-sm">Clear All</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Task</th>
+                <th>Gross</th>
+                <th>Switches</th>
+                <th>Bleed (Direct + Tax)</th>
+                <th>Net Deep Work</th>
+                <th>Efficiency</th>
+                <th aria-label="Actions"></th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody">
+              <tr>
+                <td colspan="8" class="empty-cell">No completed focus blocks yet.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <div id="toastBanner" class="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
